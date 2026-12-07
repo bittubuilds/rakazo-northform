@@ -7,6 +7,8 @@ Everything needed to run one Rakazo instance as Northform's only business operat
 ## Files
 
 - `install-rakazo.sh` — installs Rakazo v0.20.0 on a fresh Ubuntu server, with optional HTTPS and optional deployment model. WhatsApp support is included but **paused** (`--enable-whatsapp` re-enables it).
+- `codespaces-start.sh` — one command that brings Rakazo up inside a GitHub Codespace, for when there is no server.
+- `.devcontainer/devcontainer.json` — gives a Codespace Ubuntu, Docker and port 5173, ready for Rakazo.
 - `northform-bot.md` — the bot's job description. This is what makes Rakazo *Northform's* operator. Its WhatsApp chapter is currently inactive.
 - `README.md` — this file.
 
@@ -35,6 +37,26 @@ git clone https://github.com/bittubuilds/rakazo-northform.git /root/rakazo-north
 cd /root/rakazo-northform
 sudo bash install-rakazo.sh --domain app.yourdomain.com
 ```
+
+## No server? Run it in GitHub Codespaces
+
+The repo ships a devcontainer, so a Codespace already has Ubuntu, Docker and port 5173 prepared.
+
+1. Open the repo, press the green **Code** button, choose the **Codespaces** tab, then **Create codespace on main**.
+2. In the codespace terminal:
+
+   ```bash
+   sudo bash codespaces-start.sh
+   ```
+
+3. Wait for `Rakazo is up`. The first run pulls Postgres, the API, the worker and the web app, so give it a few minutes.
+4. Open the **Ports** tab, click port **5173**, then **Open in Browser**. That URL is Rakazo.
+
+The start script reads `CODESPACE_NAME` to work out the public URL, passes it to the installer as `--domain`, and adds `--no-caddy` because Codespaces serves HTTPS itself and there is no systemd inside the container.
+
+Free-plan limits, so there are no surprises: about 60 hours of a 2-core machine per month, and a codespace shuts down after roughly 30 minutes of inactivity. That makes this a good way to use and test Rakazo today, not a 24/7 home. When you want it always on, the same installer runs on any small Ubuntu server.
+
+**Written but not yet run end to end.** The devcontainer and the start script were added after the installer was written and tested, so the first launch in a Codespace may still need a fix. If it fails, the error in the terminal is the thing to report.
 
 ## Choosing the model
 
