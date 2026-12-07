@@ -8,7 +8,7 @@ Everything needed to run one Rakazo instance as Northform's only business operat
 
 - `install-rakazo.sh` — installs Rakazo v0.20.0 on a fresh Ubuntu server, with optional HTTPS and optional deployment model. WhatsApp support is included but **paused** (`--enable-whatsapp` re-enables it).
 - `codespaces-start.sh` — one command that brings Rakazo up inside a GitHub Codespace, for when there is no server.
-- `.devcontainer/devcontainer.json` — gives a Codespace Ubuntu, Docker and port 5173, ready for Rakazo.
+- `.devcontainer/devcontainer.json` — gives a Codespace Ubuntu, Docker and port 5173, and starts Rakazo automatically.
 - `northform-bot.md` — the bot's job description. This is what makes Rakazo *Northform's* operator. Its WhatsApp chapter is currently inactive.
 - `README.md` — this file.
 
@@ -42,21 +42,29 @@ sudo bash install-rakazo.sh --domain app.yourdomain.com
 
 The repo ships a devcontainer, so a Codespace already has Ubuntu, Docker and port 5173 prepared.
 
-1. Open the repo, press the green **Code** button, choose the **Codespaces** tab, then **Create codespace on main**.
-2. In the codespace terminal:
+1. Use this link, or open the repo, press the green **Code** button, choose the **Codespaces** tab, then **Create codespace on main**:
+
+   <https://codespaces.new/bittubuilds/rakazo-northform>
+
+2. Wait for the codespace to build. It starts Rakazo by itself; the terminal shows `==> Starting Rakazo (this runs automatically)...`.
+3. If you ever need to start it by hand, in the codespace terminal:
 
    ```bash
-   sudo bash codespaces-start.sh
+   bash codespaces-start.sh
    ```
 
-3. Wait for `Rakazo is up`. The first run pulls Postgres, the API, the worker and the web app, so give it a few minutes.
-4. Open the **Ports** tab, click port **5173**, then **Open in Browser**. That URL is Rakazo.
+   **Without `sudo`** — sudo throws away `CODESPACE_NAME`, and the script needs it to build your public URL. The script uses sudo itself where it needs root.
+
+4. Wait for `Rakazo is answering on port 5173`. The first run pulls Postgres, the API, the worker and the web app, so give it several minutes.
+5. The browser should open port **5173** on its own. Otherwise open the **Ports** tab, click port **5173**, then **Open in Browser**. That URL is Rakazo.
+
+A 502 in the browser means the tunnel is up but the app is not answering yet: either it is still starting, or the install stopped with an error. Check `sudo docker ps` and read the terminal.
 
 The start script reads `CODESPACE_NAME` to work out the public URL, passes it to the installer as `--domain`, and adds `--no-caddy` because Codespaces serves HTTPS itself and there is no systemd inside the container.
 
 Free-plan limits, so there are no surprises: about 60 hours of a 2-core machine per month, and a codespace shuts down after roughly 30 minutes of inactivity. That makes this a good way to use and test Rakazo today, not a 24/7 home. When you want it always on, the same installer runs on any small Ubuntu server.
 
-**Written but not yet run end to end.** The devcontainer and the start script were added after the installer was written and tested, so the first launch in a Codespace may still need a fix. If it fails, the error in the terminal is the thing to report.
+**The Codespaces route has not yet completed a full launch.** The devcontainer and the start script were written after the installer was tested on a real server, so the first working launch may still need a fix. If it fails, the terminal output is the thing to report.
 
 ## Choosing the model
 
@@ -185,7 +193,6 @@ Nothing below has been run against a live number yet — there is no server and 
 
 ## What is still blocked
 
-- No server has been provided, so nothing here has been installed or tested.
 - No Meta Business account, business number or verification exists yet (WhatsApp is paused anyway). Meta requires the account holder to be 18+ and will ask for business documents, so this part has to be done by an adult on Northform's behalf — it cannot be created for you.
-- No model key.
+- No model key, so the bot does not reply yet.
 - No approved price list or discount limits, so quotes remain the owner's job.
