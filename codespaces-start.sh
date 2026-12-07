@@ -47,7 +47,7 @@ if [ -z "$CODESPACE" ]; then
   exit 1
 fi
 
-ORIGIN="${CODESPACE}-5173.${FORWARD_DOMAIN}"
+ORIGIN="https://${CODESPACE}-5173.${FORWARD_DOMAIN}"
 
 run_root() {
   if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo "$@"; fi
@@ -80,6 +80,21 @@ echo "==> Installing Rakazo. Expect a few minutes while the images download."
 # is no systemd in here to run a Caddy service.
 run_root bash install-rakazo.sh --domain "$ORIGIN" --no-caddy "$@"
 
+# Rakazo's own install-images.sh can rewrite .env with loopback defaults, which
+# makes the browser's real address fail with "Invalid origin". Force it back.
+echo "==> Making sure the public origin is ${ORIGIN}"
+if [ -f /opt/rakazo/.env ]; then
+  run_root sed -i \
+    -e "s#^BETTER_AUTH_URL=.*#BETTER_AUTH_URL=${ORIGIN}#" \
+    -e "s#^WEB_ORIGIN=.*#WEB_ORIGIN=${ORIGIN}#" \
+    -e "s#^API_URL=.*#API_URL=${ORIGIN}#" \
+    -e "s#^RAKAZO_HOST=.*#RAKAZO_HOST=${CODESPACE}-5173.${FORWARD_DOMAIN}#" \
+    /opt/rakazo/.env
+  compose_files=(-f docker-compose.images.yml)
+  [ -f /opt/rakazo/docker-compose.override.yml ] && compose_files+=(-f docker-compose.override.yml)
+  ( cd /opt/rakazo && run_root docker compose "${compose_files[@]}" up -d ) || true
+fi
+
 echo
 echo "==> Waiting for the web app on port 5173"
 for _ in $(seq 1 90); do
@@ -96,7 +111,7 @@ echo " Rakazo is running. To open it:"
 echo "   1. Open the Ports tab (next to Terminal)."
 echo "   2. Find port 5173, then click 'Open in Browser'."
 echo "   3. That URL is your Rakazo:"
-echo "        https://${ORIGIN}"
+echo "        ${ORIGIN}"
 echo
 echo " First visit: sign up with your email. That account is the owner."
 echo " Then Settings -> Models to add a free model key."
