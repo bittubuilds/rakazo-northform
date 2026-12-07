@@ -13,8 +13,10 @@
   "portsAttributes": {
     "5173": {
       "label": "Rakazo",
-      "onAutoForward": "notify"
+      "onAutoForward": "openBrowser",
+      "visibility": "private"
     }
   },
-  "postCreateCommand": "chmod +x codespaces-start.sh install-rakazo.sh || true"
+  "postCreateCommand": "chmod +x codespaces-start.sh install-rakazo.sh || true",
+  "postStartCommand": "bash -lc 'echo \"==> Starting Rakazo (this runs automatically)...\"; sudo bash codespaces-start.sh || echo \"!! Automatic start failed. It is not fatal: run  sudo bash codespaces-start.sh  by hand to see the error.\"'"
 }
