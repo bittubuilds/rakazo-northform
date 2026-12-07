@@ -1,0 +1,20 @@
+{
+  "name": "Rakazo for Northform",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-22.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb",
+    "storage": "32gb"
+  },
+  "forwardPorts": [5173],
+  "portsAttributes": {
+    "5173": {
+      "label": "Rakazo",
+      "onAutoForward": "notify"
+    }
+  },
+  "postCreateCommand": "chmod +x codespaces-start.sh install-rakazo.sh || true"
+}
