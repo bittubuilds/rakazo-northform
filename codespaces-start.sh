@@ -73,7 +73,7 @@ if ! docker_ready; then
 fi
 echo "==> Docker is ready"
 
-echo "==> Codespace public origin: https://${ORIGIN}"
+echo "==> Codespace public origin: ${ORIGIN}"
 echo "==> Installing Rakazo. Expect a few minutes while the images download."
 
 # --no-caddy: Codespaces already serves HTTPS on the forwarded port, and there
@@ -90,6 +90,14 @@ if [ -f /opt/rakazo/.env ]; then
     -e "s#^API_URL=.*#API_URL=${ORIGIN}#" \
     -e "s#^RAKAZO_HOST=.*#RAKAZO_HOST=${CODESPACE}-5173.${FORWARD_DOMAIN}#" \
     /opt/rakazo/.env
+  # The VS Code 'Simple Browser' tab opens the app at http://localhost:5173, so
+  # its origin is loopback, not the public codespace URL. Trust both.
+  extra_origins="http://localhost:5173,http://127.0.0.1:5173"
+  if grep -q '^RAKAZO_EXTRA_AUTH_ORIGINS=' /opt/rakazo/.env; then
+    run_root sed -i "s#^RAKAZO_EXTRA_AUTH_ORIGINS=.*#RAKAZO_EXTRA_AUTH_ORIGINS=${extra_origins}#" /opt/rakazo/.env
+  else
+    printf 'RAKAZO_EXTRA_AUTH_ORIGINS=%s\n' "$extra_origins" | run_root tee -a /opt/rakazo/.env >/dev/null
+  fi
   compose_files=(-f docker-compose.images.yml)
   [ -f /opt/rakazo/docker-compose.override.yml ] && compose_files+=(-f docker-compose.override.yml)
   ( cd /opt/rakazo && run_root docker compose "${compose_files[@]}" up -d ) || true
@@ -119,4 +127,5 @@ echo " If the browser shows 502, the images are still starting: wait a"
 echo " minute, then reload. Check with:  sudo docker ps"
 echo " Reminder: a codespace stops when idle, so this is for using and"
 echo " testing now, not for 24/7 running."
+echo "  404039.  404039."
 echo "=================================================================="
