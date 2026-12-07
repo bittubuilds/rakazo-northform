@@ -14,6 +14,10 @@
 # environment itself has a model):
 #     --model-provider openrouter --model <model-id> --model-key-file /root/model.key
 #
+# --no-caddy : set the public origin but do not install or run Caddy. Use this
+#              when something else already terminates HTTPS, for example a
+#              GitHub Codespace.
+#
 # Run it as root on the server. Safe to re-run.
 set -euo pipefail
 
@@ -28,6 +32,7 @@ WA_ENABLE=0   # WhatsApp is off by default; --enable-whatsapp turns it on
 MODEL_PROVIDER=""
 MODEL_ID=""
 MODEL_KEY_FILE=""
+NO_CADDY=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --domain) DOMAIN="${2:-}"; shift 2 ;;
@@ -43,6 +48,7 @@ while [ $# -gt 0 ]; do
     --model-provider) MODEL_PROVIDER="${2:-}"; shift 2 ;;
     --model) MODEL_ID="${2:-}"; shift 2 ;;
     --model-key-file) MODEL_KEY_FILE="${2:-}"; shift 2 ;;
+    --no-caddy) NO_CADDY=1; shift ;;
     *) echo "Unknown option: $1"; exit 1 ;;
   esac
 done
@@ -116,7 +122,11 @@ echo "==> Docker"
 if ! command -v docker >/dev/null 2>&1; then
   curl -fsSL https://get.docker.com | sh
 fi
-systemctl enable --now docker
+# Start Docker only on a normal systemd host. Inside a container (Codespaces,
+# devcontainers) Docker is already running and systemd is not present.
+if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+  systemctl enable --now docker
+fi
 docker compose version >/dev/null
 
 echo "==> Java-free prerequisites"
@@ -228,7 +238,7 @@ fi
 echo "==> Starting Rakazo (Postgres + API + worker + web + bot supervisor)"
 bash install-images.sh
 
-if [ -n "$DOMAIN" ]; then
+if [ -n "$DOMAIN" ] && [ "$NO_CADDY" -eq 0 ]; then
   echo "==> HTTPS with Caddy"
   if ! command -v caddy >/dev/null 2>&1; then
     apt-get install -y -qq debian-keyring debian-archive-keyring apt-transport-https >/dev/null
@@ -276,6 +286,10 @@ echo "================================================================"
 echo " Rakazo is up."
 [ -n "$DOMAIN" ] && echo " Open: https://${DOMAIN}" || echo " Open: http://127.0.0.1:5173 (use an SSH tunnel from your machine:"
 [ -n "$DOMAIN" ] || echo "   ssh -N -L 5173:127.0.0.1:5173 root@<server-ip>)"
+if [ "$NO_CADDY" -eq 1 ]; then
+  echo " No Caddy was installed (--no-caddy). Open port 5173 through whatever"
+  echo " proxies HTTPS: in a Codespace, the Ports tab -> 5173 -> Open in Browser."
+fi
 echo
 echo " NEXT STEPS (do these in the app):"
 echo " 1. Sign up with your email. That account is the owner."
